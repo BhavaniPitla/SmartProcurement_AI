@@ -1,0 +1,130 @@
+{
+  "name": "SmartProcurement Purchase Order Emails",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "procurement-approved",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "8c2f2c32-1bb2-435d-b3c8-55e949123f4a",
+      "name": "Purchase Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "procurement-approved"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "approved-condition",
+              "leftValue": "={{ $json.body.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ae63c924-75a1-4efa-bb2d-2f4d0c74db4f",
+      "name": "IF Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.supplier_email }}",
+        "subject": "=Purchase Order #{{ $json.body.purchase_order_id }}",
+        "emailType": "text",
+        "message": "=Hello {{ $json.body.supplier_name }},\\n\\nPurchase order #{{ $json.body.purchase_order_id }} is approved.\\nItem: {{ $json.body.item }}\\nQuantity: {{ $json.body.qty }}\\nTotal: {{ $json.body.total_price }}",
+        "options": {}
+      },
+      "id": "bf3d63f2-b80c-4c09-9cfe-19b0f2c448c3",
+      "name": "Email Supplier",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [700, 200],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SET_AFTER_IMPORT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.employee_email }}",
+        "subject": "=Purchase Order #{{ $json.body.purchase_order_id }} approved",
+        "emailType": "text",
+        "message": "=Purchase order #{{ $json.body.purchase_order_id }} was approved.\\nSupplier: {{ $json.body.supplier_name }}\\nItem: {{ $json.body.item }}\\nQuantity: {{ $json.body.qty }}\\nTotal: {{ $json.body.total_price }}",
+        "options": {}
+      },
+      "id": "0be72e45-3d2e-4621-82bb-3242956a7c92",
+      "name": "Email Employee",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [700, 400],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SET_AFTER_IMPORT",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Purchase Order Webhook": {
+      "main": [
+        [
+          {
+            "node": "IF Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Approved": {
+      "main": [
+        [
+          {
+            "node": "Email Supplier",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
